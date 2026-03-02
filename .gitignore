@@ -1,0 +1,17 @@
+prompt.md
+.env
+.env.*
+!.env.example
+node_modules/
+.next/
+out/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+api/logs/
+*.log
+.DS_Store
+coverage/
+htmlcov/
