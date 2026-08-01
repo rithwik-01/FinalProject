@@ -1,0 +1,163 @@
+@import "tailwindcss";
+
+/* Define dark mode variant (next-themes emits data-theme on <html>) */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Quiet Precision — semantic tokens. Light: "Soft Slate". */
+:root {
+  color-scheme: light;
+  --app-bg: #F7F9FB;
+  --surface-1: #FFFFFF;
+  --surface-2: #F0F3F6;
+  --surface-3: #E8EEF2;
+  --sidebar-bg: #F3F6F8;
+  --border: #D7E0E6;
+  --border-strong: #BBC8D2;
+  /* Interactive control outlines: >=3:1 against surfaces (border-strong is decorative only) */
+  --control-border: #7C8D9C;
+  --text-primary: #1E2933;
+  --text-secondary: #556575;
+  --primary: #2F5872;
+  --primary-hover: #24485F;
+  --primary-foreground: #FFFFFF;
+  --primary-soft: #E5EEF4;
+  --code-bg: #F1F4F6;
+  --selection: #D7E7F1;
+  --success: #2D745A;
+  --warning: #865E1A;
+  --danger: #A63D45;
+  --shadow-overlay: 0 8px 24px rgba(30, 41, 51, 0.12);
+  --button-disabled-bg: var(--surface-3);
+  --button-disabled-text: #6B7A88;
+}
+
+/* Dark: "Deep Slate" */
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --app-bg: #141C24;
+  --surface-1: #1C2731;
+  --surface-2: #24313D;
+  --surface-3: #2B3A47;
+  --sidebar-bg: #18232D;
+  --border: #334350;
+  --border-strong: #526575;
+  --control-border: #7B91A2;
+  --text-primary: #EDF2F6;
+  --text-secondary: #ADBECA;
+  --primary: #9FC4D9;
+  --primary-hover: #BCDAE9;
+  --primary-foreground: #192A38;
+  --primary-soft: #263B4A;
+  --code-bg: #101820;
+  --selection: #354F61;
+  --success: #9BD6B7;
+  --warning: #F0CF8B;
+  --danger: #FFAFB3;
+  --shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --button-disabled-text: #8DA0AF;
+}
+
+@theme inline {
+  --color-background: var(--app-bg);
+  --color-foreground: var(--text-primary);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-primary: var(--primary);
+  --font-sans: 'Instrument Sans', 'Noto Sans JP', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+body {
+  background: var(--app-bg);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+::selection { background: var(--selection); }
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Fix for unreadable <select> options in Chrome's dark mode */
+html[data-theme='dark'] select option {
+  background: var(--surface-1);
+}
+
+/* Overlay shadow: menus, dialogs only */
+.shadow-overlay { box-shadow: var(--shadow-overlay); }
+
+/* Primary button */
+.btn-primary {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  min-height: 40px;
+  padding: 0.5rem 1.25rem;
+  font-weight: 500;
+  transition: background-color 150ms ease;
+}
+.btn-primary:hover:not(:disabled) { background-color: var(--primary-hover); }
+.btn-primary:disabled {
+  background-color: var(--button-disabled-bg);
+  color: var(--button-disabled-text);
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+/* Secondary button */
+.btn-secondary {
+  background-color: var(--surface-1);
+  color: var(--text-primary);
+  border: 1px solid var(--control-border);
+  border-radius: 6px;
+  min-height: 40px;
+  padding: 0.5rem 1rem;
+  font-weight: 500;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+.btn-secondary:hover:not(:disabled) { background-color: var(--surface-2); }
+.btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Form field */
+.field {
+  background-color: var(--surface-1);
+  color: var(--text-primary);
+  border: 1px solid var(--control-border);
+  border-radius: 6px;
+  min-height: 40px;
+  padding: 0.5rem 0.75rem;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.field::placeholder { color: var(--text-secondary); opacity: 0.8; }
+.field:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+  outline: none;
+}
+
+/* Flat panel */
+.panel {
+  background-color: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+/* Line clamp utilities */
+.line-clamp-1 { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
+.line-clamp-2 { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.line-clamp-3 { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
