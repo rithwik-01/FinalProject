@@ -1,0 +1,146 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+'use client';
+
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+
+type Messages = Record<string, any>;
+type LanguageContextType = {
+  language: string;
+  setLanguage: (lang: string) => void;
+  messages: Messages;
+  supportedLanguages: Record<string, string>;
+};
+
+const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
+
+export function LanguageProvider({ children }: { children: ReactNode }) {
+  // Initialize with 'en' or get from localStorage if available
+  const [language, setLanguageState] = useState<string>('en');
+  const [messages, setMessages] = useState<Messages>({});
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [supportedLanguages, setSupportedLanguages] = useState({})
+  const [defaultLanguage, setDefaultLanguage] = useState('en')
+
+  useEffect(() => {
+    const getSupportedLanguages = async () => {
+      try {
+        const response = await fetch('/api/lang/config');
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        const data = await response.json();
+        setSupportedLanguages(data.supported_languages);
+        setDefaultLanguage(data.default);
+      } catch (err) {
+        console.error("Failed to fetch auth status:", err);
+        // Assuming auth is required if fetch fails to avoid blocking UI for safety
+        const defaultSupportedLanguages = { "en": "English" };
+        setSupportedLanguages(defaultSupportedLanguages);
+        setDefaultLanguage("en");
+      }
+    }
+    getSupportedLanguages();
+  }, []);
+
+  useEffect(() => {
+    if (Object.keys(supportedLanguages).length > 0) {
+      const loadLanguage = async () => {
+        try {
+          // Only access localStorage in the browser
+          let storedLanguage;
+          if (typeof window !== 'undefined') {
+            storedLanguage = localStorage.getItem('language');
+
+            // If no language is stored, detect browser language
+            if (!storedLanguage) {
+              console.log('No language in localStorage, detecting browser language');
+              storedLanguage = 'en';
+
+              // Store the detected language
+              localStorage.setItem('language', storedLanguage);
+            }
+          } else {
+            console.log('Running on server-side, using default language');
+            storedLanguage = 'en';
+          }
+
+          console.log('Supported languages loaded, validating language:', storedLanguage);
+          const validLanguage = Object.keys(supportedLanguages).includes(storedLanguage as any) ? storedLanguage : defaultLanguage;
+          console.log('Valid language determined:', validLanguage);
+
+          // Load messages for the language
+          const langMessages = (await import(`../messages/${validLanguage}.json`)).default;
+
+          setLanguageState(validLanguage);
+          setMessages(langMessages);
+
+          // Update HTML lang attribute (only in browser)
+          if (typeof document !== 'undefined') {
+            document.documentElement.lang = validLanguage;
+          }
+        } catch (error) {
+          console.error('Failed to load language:', error);
+          // Fallback to English
+          console.log('Falling back to English due to error');
+          const enMessages = (await import('../messages/en.json')).default;
+          setMessages(enMessages);
+        } finally {
+          setIsLoading(false);
+        }
+      };
+
+      loadLanguage();
+    }
+  }, [supportedLanguages, defaultLanguage]);
+
+  // Update language and load new messages
+  const setLanguage = async (lang: string) => {
+    try {
+      console.log('Setting language to:', lang);
+      const validLanguage = Object.keys(supportedLanguages).includes(lang as any) ? lang : defaultLanguage;
+
+      // Load messages for the new language
+      const langMessages = (await import(`../messages/${validLanguage}.json`)).default;
+
+      setLanguageState(validLanguage);
+      setMessages(langMessages);
+
+      // Store in localStorage (only in browser)
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('language', validLanguage);
+      }
+
+      // Update HTML lang attribute (only in browser)
+      if (typeof document !== 'undefined') {
+        document.documentElement.lang = validLanguage;
+      }
+    } catch (error) {
+      console.error('Failed to set language:', error);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-screen bg-[var(--app-bg)]">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[var(--primary)] mx-auto mb-4"></div>
+          <p className="text-[var(--text-secondary)]">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <LanguageContext.Provider value={{ language, setLanguage, messages, supportedLanguages }}>
+      {children}
+    </LanguageContext.Provider>
+  );
+}
+
+export function useLanguage() {
+  const context = useContext(LanguageContext);
+  if (context === undefined) {
+    throw new Error('useLanguage must be used within a LanguageProvider');
+  }
+  return context;
+}
