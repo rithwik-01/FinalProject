@@ -1,0 +1,196 @@
+'use client';
+
+import Modal from '@/components/Modal';
+import React, {useEffect, useState} from 'react';
+import {useLanguage} from '@/contexts/LanguageContext';
+import UserSelector from './UserSelector';
+import WikiTypeSelector from './WikiTypeSelector';
+import TokenInput from './TokenInput';
+
+interface ModelSelectionModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  provider: string;
+  setProvider: (value: string) => void;
+  model: string;
+  setModel: (value: string) => void;
+  isCustomModel: boolean;
+  setIsCustomModel: (value: boolean) => void;
+  customModel: string;
+  setCustomModel: (value: string) => void;
+  onApply: (token?: string) => void;
+
+  // Wiki type options
+  isComprehensiveView: boolean;
+  setIsComprehensiveView: (value: boolean) => void;
+
+  // File filter options - optional
+  excludedDirs?: string;
+  setExcludedDirs?: (value: string) => void;
+  excludedFiles?: string;
+  setExcludedFiles?: (value: string) => void;
+  includedDirs?: string;
+  setIncludedDirs?: (value: string) => void;
+  includedFiles?: string;
+  setIncludedFiles?: (value: string) => void;
+  showFileFilters?: boolean;
+  showWikiType: boolean;
+
+  // Token input for refresh
+  showTokenInput?: boolean;
+  repositoryType?: 'github' | 'gitlab' | 'bitbucket';
+}
+
+export default function ModelSelectionModal({
+  isOpen,
+  onClose,
+  provider,
+  setProvider,
+  model,
+  setModel,
+  isCustomModel,
+  setIsCustomModel,
+  customModel,
+  setCustomModel,
+  onApply,
+  isComprehensiveView,
+  setIsComprehensiveView,
+  excludedDirs = '',
+  setExcludedDirs,
+  excludedFiles = '',
+  setExcludedFiles,
+  includedDirs = '',
+  setIncludedDirs,
+  includedFiles = '',
+  setIncludedFiles,
+  showFileFilters = false,
+  showWikiType = true,
+  showTokenInput = false,
+  repositoryType = 'github',
+}: ModelSelectionModalProps) {
+  const { messages: t } = useLanguage();
+
+  // Local state for form values (to only apply changes when the user clicks "Submit")
+  const [localProvider, setLocalProvider] = useState(provider);
+  const [localModel, setLocalModel] = useState(model);
+  const [localIsCustomModel, setLocalIsCustomModel] = useState(isCustomModel);
+  const [localCustomModel, setLocalCustomModel] = useState(customModel);
+  const [localIsComprehensiveView, setLocalIsComprehensiveView] = useState(isComprehensiveView);
+  const [localExcludedDirs, setLocalExcludedDirs] = useState(excludedDirs);
+  const [localExcludedFiles, setLocalExcludedFiles] = useState(excludedFiles);
+  const [localIncludedDirs, setLocalIncludedDirs] = useState(includedDirs);
+  const [localIncludedFiles, setLocalIncludedFiles] = useState(includedFiles);
+
+  // Token input state
+  const [localAccessToken, setLocalAccessToken] = useState('');
+  const [localSelectedPlatform, setLocalSelectedPlatform] = useState<'github' | 'gitlab' | 'bitbucket'>(repositoryType);
+  const [showTokenSection, setShowTokenSection] = useState(showTokenInput);
+
+  // Reset local state when modal is opened
+  useEffect(() => {
+    if (isOpen) {
+      setLocalProvider(provider);
+      setLocalModel(model);
+      setLocalIsCustomModel(isCustomModel);
+      setLocalCustomModel(customModel);
+      setLocalIsComprehensiveView(isComprehensiveView);
+      setLocalExcludedDirs(excludedDirs);
+      setLocalExcludedFiles(excludedFiles);
+      setLocalIncludedDirs(includedDirs);
+      setLocalIncludedFiles(includedFiles);
+      setLocalSelectedPlatform(repositoryType);
+      setLocalAccessToken('');
+      setShowTokenSection(showTokenInput);
+    }
+  }, [isOpen, provider, model, isCustomModel, customModel, isComprehensiveView, excludedDirs, excludedFiles, includedDirs, includedFiles, repositoryType, showTokenInput]);
+
+  // Handler for applying changes
+  const handleApply = () => {
+    setProvider(localProvider);
+    setModel(localModel);
+    setIsCustomModel(localIsCustomModel);
+    setCustomModel(localCustomModel);
+    setIsComprehensiveView(localIsComprehensiveView);
+    if (setExcludedDirs) setExcludedDirs(localExcludedDirs);
+    if (setExcludedFiles) setExcludedFiles(localExcludedFiles);
+    if (setIncludedDirs) setIncludedDirs(localIncludedDirs);
+    if (setIncludedFiles) setIncludedFiles(localIncludedFiles);
+
+    // Pass token to onApply if needed
+    if (showTokenInput) {
+      onApply(localAccessToken);
+    } else {
+      onApply();
+    }
+    onClose();
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="md"
+      title={t.form?.modelSelection || 'Model Selection'}
+      footer={
+        <>
+          <button type="button" onClick={onClose} className="btn-secondary">
+            {t.common?.cancel || 'Cancel'}
+          </button>
+          <button type="button" onClick={handleApply} className="btn-primary">
+            {t.common?.submit || 'Submit'}
+          </button>
+        </>
+      }
+    >
+            {/* Wiki Type Selector */}
+            {
+              showWikiType && <WikiTypeSelector
+                    isComprehensiveView={localIsComprehensiveView}
+                    setIsComprehensiveView={setLocalIsComprehensiveView}
+                />
+            }
+
+            {/* Divider */}
+            <div className="my-4 border-t border-[var(--border)]"></div>
+
+            {/* Model Selector */}
+            <UserSelector
+              provider={localProvider}
+              setProvider={setLocalProvider}
+              model={localModel}
+              setModel={setLocalModel}
+              isCustomModel={localIsCustomModel}
+              setIsCustomModel={setLocalIsCustomModel}
+              customModel={localCustomModel}
+              setCustomModel={setLocalCustomModel}
+              showFileFilters={showFileFilters}
+              excludedDirs={localExcludedDirs}
+              setExcludedDirs={showFileFilters ? (value: string) => setLocalExcludedDirs(value) : undefined}
+              excludedFiles={localExcludedFiles}
+              setExcludedFiles={showFileFilters ? (value: string) => setLocalExcludedFiles(value) : undefined}
+              includedDirs={localIncludedDirs}
+              setIncludedDirs={showFileFilters ? (value: string) => setLocalIncludedDirs(value) : undefined}
+              includedFiles={localIncludedFiles}
+              setIncludedFiles={showFileFilters ? (value: string) => setLocalIncludedFiles(value) : undefined}
+            />
+
+            {/* Token Input Section for refresh */}
+            {showTokenInput && (
+              <>
+                <div className="my-4 border-t border-[var(--border)]"></div>
+                <TokenInput
+                  selectedPlatform={localSelectedPlatform}
+                  setSelectedPlatform={setLocalSelectedPlatform}
+                  accessToken={localAccessToken}
+                  setAccessToken={setLocalAccessToken}
+                  showTokenSection={showTokenSection}
+                  onToggleTokenSection={() => setShowTokenSection(!showTokenSection)}
+                  allowPlatformChange={false} // Don't allow platform change during refresh
+                />
+              </>
+            )}
+    </Modal>
+  );
+}
